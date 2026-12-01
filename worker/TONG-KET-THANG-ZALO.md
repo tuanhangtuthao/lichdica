@@ -54,3 +54,7 @@ Liên kết → nhận tổng kết đúng nội dung; cron không gửi trùng;
 
 ## Chưa thử trong thực tế
 Chưa có xếp loại tháng 10 nào được duyệt nên luồng thật chưa chạy lần nào. Điều kiện để hiệu quả: cả xưởng phải vào bot trước đầu tháng 11.
+
+## Đợi duyệt xong cả tháng mới gửi (từ 01/12/2026)
+
+Bot chỉ gửi tổng kết tháng khi **mọi người được đánh giá** của xưởng đó (có điểm trong tháng, trừ trưởng ca / tổ trưởng / trưởng phòng) đều đã duyệt có hạng (`thangDuyetXong` trong `xep-loai.js`). Duyệt dở dang thì chưa ai nhận tin. Sau khi đã gửi, quản lý đổi hạng ai thì bot vẫn gửi tin điều chỉnh như cũ.

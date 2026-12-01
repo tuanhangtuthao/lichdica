@@ -174,6 +174,26 @@ async function dongBo(sb, rv, rec, hom) {
   return rec;
 }
 
+// Tháng mk của xưởng đã duyệt XONG chưa: mọi người được đánh giá (có điểm trong
+// tháng, không phải trưởng ca / tổ trưởng / trưởng phòng - cùng danh sách loại
+// trừ với rating.html) đều đã duyệt có hạng. Chưa xong thì bot chưa gửi tổng kết
+// tháng đó cho ai (quản lý duyệt lẻ từng người thì trước đây bot gửi lẻ tẻ; 01/12/2026).
+const KHONG_DANH_GIA = ['truong ca', 'to truong', 'truong phong', 'truong bp', 'truong bo phan'];
+export async function thangDuyetXong(sb, mk) {
+  const [rt, er, mr] = await Promise.all([
+    docHet(() => sb.from('ratings_new').select('emp_id').like('date', mk + '-%').order('id')),
+    sb.from('employees').select('id,role'),
+    sb.from('monthly_reviews').select('emp_id,grade').eq('month_key', mk).eq('approved', true),
+  ]);
+  const loi = rt.error || er.error || mr.error;
+  if (loi) throw new Error('Kiểm tra duyệt xong lỗi: ' + loi.message);
+  const coDiem = new Set((rt.data || []).map(r => String(r.emp_id)));
+  const daDuyet = new Set((mr.data || []).filter(r => String(r.grade || '').trim()).map(r => String(r.emp_id)));
+  return (er.data || [])
+    .filter(e => coDiem.has(String(e.id)) && !KHONG_DANH_GIA.some(x => boDau(e.role).includes(x)))
+    .every(e => daDuyet.has(String(e.id)));
+}
+
 async function layReviews(sb, tu, ids) {
   let q = sb.from('monthly_reviews').select('emp_id,month_key,grade,note,final_score')
     .eq('approved', true).gte('month_key', tu).not('grade', 'is', null);
@@ -203,8 +223,9 @@ export async function quetXepLoai(env, sb = taoSb()) {
   const nvTheoId = Object.fromEntries((er.data || []).map(e => [String(e.id), e]));
   const recTheo = Object.fromEntries((rr.data || []).map(r => [r.emp_id + '|' + r.month_key, r]));
   const zaloCua = Object.fromEntries((lr.data || []).map(l => [String(l.msnv), l.zalo_id]));
-  const ctxCache = {};
+  const ctxCache = {}, xongCache = {};
   const layCtx = async mk => (ctxCache[mk] = ctxCache[mk] || await taiNguCanh(sb, mk));
+  const xong = mk => (xongCache[mk] = xongCache[mk] || thangDuyetXong(sb, mk));
 
   // 1) tổng kết mới / báo điều chỉnh
   for (const rv of reviews) {
@@ -212,6 +233,9 @@ export async function quetXepLoai(env, sb = taoSb()) {
     if (!nv) continue;
     try {
       const rec0 = recTheo[id + '|' + rv.month_key];
+      // chưa có bản ghi = chưa từng gửi: đợi duyệt xong cả tháng mới tạo + gửi.
+      // Có bản ghi rồi (tháng đã xong) thì không hỏi lại -> đỡ tốn lệnh gọi mạng.
+      if (!rec0 && !(await xong(rv.month_key))) continue;
       const rec = await dongBo(sb, rv, rec0, hom);
       recTheo[id + '|' + rv.month_key] = rec;
       const zid = zaloCua[id];
@@ -308,6 +332,7 @@ export async function baoBuXepLoai(env, nv, zaloId, sb = taoSb()) {
   const recTheo = Object.fromEntries((rr.data || []).map(r => [r.month_key, r]));
   let n = 0;
   for (const rv of reviews.sort((a, b) => a.month_key.localeCompare(b.month_key))) {
+    if (!recTheo[rv.month_key] && !(await thangDuyetXong(sb, rv.month_key))) continue;   // tháng chưa duyệt xong
     const rec = await dongBo(sb, rv, recTheo[rv.month_key], hom);
     if (rec.gui_luc) continue;
     if (await guiTongKet(sb, env, await taiNguCanh(sb, rv.month_key), nv, zaloId, rv, rec, 'bu')) n++;
