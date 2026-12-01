@@ -613,7 +613,7 @@ function empShiftFor(e, d, dk){
   if(e.kip >= 1 && e.kip <= 3) return getShift(e.kip, d);
   return 'UN';
 }
-// Các trạng thái bị khóa không cho chấm điểm
+// Ngày nghỉ / lễ theo lịch: ô tô xám, vẫn chấm được khi đi tăng ca
 const LOCK_SHIFTS = {N:'Ngày nghỉ', L:'Nghỉ lễ'};
 // Vắng mặt / nghỉ phép chỉ là ghi chú, vẫn chấm được: ô có nền màu + chữ VM / NP
 const NOTE_SHIFTS = {VM:{lbl:'Vắng mặt', nen:'#ffebee', chu:'#c62828'},
@@ -1048,32 +1048,21 @@ function renderScoring(){
          const ratingRecord = RATINGS.find(r => r.emp_id === e.id && r.date === dk);
          const ratingId = ratingRecord ? ratingRecord.id : '';
 
-         // Kiểm tra ngày nghỉ/lễ → khóa ô
+         // Ngày nghỉ/lễ theo lịch: vẫn chấm được (đi tăng ca), chỉ tô xám + ghi N/Lễ.
+         // "Điền 9 hôm nay" bỏ qua các ô này (data-nghi).
          const dateObj = new Date(Number(y), Number(m)-1, i);
          const shift = empShiftFor(e, dateObj, dk);
-         const lockLbl = LOCK_SHIFTS[shift];
-         const gc = NOTE_SHIFTS[shift];
+         const nghiLbl = LOCK_SHIFTS[shift];
+         const gc = NOTE_SHIFTS[shift] || (nghiLbl && {lbl: nghiLbl + ' (chấm nếu đi tăng ca)', nen:'#f1f1f1', chu:'#999'});
+         const inpBorder = noteHint;
+         const inpTitle = gc ? gc.lbl + (nVal ? ' - ' + nVal : '') : nVal;
 
-         if(lockLbl && sVal === ''){
-            // Ngày nghỉ chưa có điểm → khóa hoàn toàn
-            html += `<td title="${lockLbl}" style="text-align:center;padding:2px 0;background:#f1f1f1">
-              <span style="font-size:.62rem;color:#bbb;font-weight:700">${shift==='L'?'Lễ':shift}</span>
-            </td>`;
-            continue;
-         }
-
-         // Ngày nghỉ nhưng LỠ có điểm → cảnh báo đỏ, khóa nhập, vẫn xóa được bằng nút ×
-         const lockWarn = lockLbl && sVal !== '';
-         const inpBorder = lockWarn ? '2px solid #e53935' : noteHint;
-         const inpTitle = lockWarn ? `⚠️ Điểm chấm nhầm vào ${lockLbl} - hover để xóa`
-                        : gc ? gc.lbl + (nVal ? ' - ' + nVal : '') : nVal;
-
-         html += `<td style="text-align:center;padding:2px 0;position:relative;${lockWarn?'background:#ffebee':gc?'background:'+gc.nen:''}">
-           ${gc ? `<div style="font-size:.55rem;color:${gc.chu};font-weight:700;line-height:1">${shift}</div>` : ''}
+         html += `<td style="text-align:center;padding:2px 0;position:relative;${gc?'background:'+gc.nen:''}">
+           ${gc ? `<div style="font-size:.55rem;color:${gc.chu};font-weight:700;line-height:1">${shift==='L'?'Lễ':shift}</div>` : ''}
            <div style="display:flex;align-items:center;justify-content:center;gap:2px;position:relative">
              <input type="number" min="0" max="12" step="0.1" title="${inpTitle}" data-note="${nVal}"
                     data-empid="${e.id}" data-date="${dk}" data-empname="${e.name}" data-rating-id="${ratingId}"
-                    class="sc-input" placeholder="-" value="${sVal}" ${lockWarn?'disabled':''}
+                    class="sc-input" placeholder="-" value="${sVal}" ${nghiLbl?'data-nghi="1"':''}
                     ondblclick="editDailyNote(this)" oninput="handleScoreChange(this)" onchange="nhacLyDo(this)"
                     onfocus="this.select()"
                     style="width:38px;text-align:center;border:none;border-bottom:${inpBorder};background:none;font-size:.88rem;font-weight:700;color:${sVal?scoreColor(sVal):'#aaa'};outline:none">
@@ -1105,7 +1094,7 @@ function fillTodayScores(k){
   document.querySelectorAll(`tr.score-row[data-kip="${k}"]`).forEach(row => {
     if(row.style.display === 'none') return; // Bỏ qua dòng đang bị lọc ẩn
     const inp = row.querySelector(`input.sc-input[data-date="${dk}"]`);
-    if(!inp || inp.disabled) return;          // Ô khóa (ngày nghỉ) không có input
+    if(!inp || inp.dataset.nghi) return;      // ngày nghỉ theo lịch: chỉ chấm tay khi đi tăng ca
     if(inp.value.trim() !== '') return;       // Đã có điểm → không đè
     inp.value = '9';
     inp.dataset.changed = '1';
