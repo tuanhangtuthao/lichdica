@@ -1011,7 +1011,7 @@ function renderScoring(){
     if(!kEmps.length) return;
     html+=`<div class="kip-group-wrap">
       <div class="kip-head kh-k${k}">${GRP_LABEL[k]||'Kíp '+k} <span style="font-weight:400;font-size:.75rem;opacity:.85">(${kEmps.length} người)</span>
-        <button type="button" onclick="fillTodayScores(${k})" title="Điền 9 điểm vào các ô trống hôm nay của nhóm này (ngày nghỉ tự bỏ qua)"
+        <button type="button" onclick="fillTodayScores(${k})" title="Điền 9 điểm vào các ô trống hôm nay của nhóm này + người tăng ca full hôm nay (ngày nghỉ không tăng ca tự bỏ qua)"
           style="float:right;padding:3px 10px;border:none;border-radius:6px;background:rgba(255,255,255,.25);color:#fff;font-size:.72rem;font-weight:700;cursor:pointer">⚡ Điền 9 hôm nay</button>
       </div>
       <div style="overflow-x:auto; margin: 0 12px; background:#fff; border-radius:var(--radius); box-shadow:var(--shadow);">
@@ -1081,7 +1081,7 @@ function renderScoring(){
 }
 
 // Điền nhanh 9 điểm cho các ô trống hôm nay của 1 kíp (ngày nghỉ đã bị khóa nên tự bỏ qua)
-function fillTodayScores(k){
+async function fillTodayScores(k){
   const mVal = document.getElementById('scoreMonth').value;
   const t = new Date();
   const curM = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`;
@@ -1090,11 +1090,22 @@ function fillTodayScores(k){
     return;
   }
   const dk = `${curM}-${String(t.getDate()).padStart(2,'0')}`;
+  // Người tăng ca full hôm nay (trang Lịch ca) cũng được điền 9, kể cả ngày nghỉ
+  // theo lịch hoặc người kíp khác sang làm thay cho nhóm này
+  let tangCa = new Set();
+  if(SB_OK){
+    const {data, error} = await sb.from('overtime').select('emp_id').eq('date', dk).eq('ot_type', 'full');
+    if(error){ alert('Không đọc được danh sách tăng ca: ' + error.message); return; }
+    tangCa = new Set((data || []).map(r => String(r.emp_id)));
+  }
   let n = 0;
-  document.querySelectorAll(`tr.score-row[data-kip="${k}"]`).forEach(row => {
+  document.querySelectorAll('tr.score-row').forEach(row => {
     if(row.style.display === 'none') return; // Bỏ qua dòng đang bị lọc ẩn
     const inp = row.querySelector(`input.sc-input[data-date="${dk}"]`);
-    if(!inp || inp.dataset.nghi) return;      // ngày nghỉ theo lịch: chỉ chấm tay khi đi tăng ca
+    if(!inp) return;
+    const tc = tangCa.has(String(inp.dataset.empid));
+    if(row.dataset.kip !== String(k) && !tc) return;
+    if(inp.dataset.nghi && !tc) return;       // ngày nghỉ theo lịch, không tăng ca: bỏ qua
     if(inp.value.trim() !== '') return;       // Đã có điểm → không đè
     inp.value = '9';
     inp.dataset.changed = '1';
