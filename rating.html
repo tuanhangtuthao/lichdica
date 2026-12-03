@@ -494,6 +494,12 @@ function filterScoringByKip() {
   });
 }
 
+// Hạng của tháng: hạng đã duyệt nếu có (các tháng nhập từ file Excel cũ chấm theo
+// thang khác, hoặc quản lý chốt điểm), không thì tính từ điểm trung bình
+function hangThang(id, mk, avg){
+  const r = MONTHLY_REVIEWS.find(x => x.emp_id === id && x.month_key === mk && x.approved && x.grade);
+  return r ? r.grade : getGrade(avg);
+}
 function getGrade(score){
   const s=[...GRADE_CFG].sort((a,b)=>b.min_score-a.min_score);
   for(const g of s){if(score>=g.min_score) return g.grade;}
@@ -737,7 +743,7 @@ function renderResults(){
   const gcnt={'A+':0,'A':0,'B':0,'C':0,'D':0};
   emps.forEach(e=>{
     const st=statMap[e.id];
-    if(st&&st.cnt>0) gcnt[getGrade(st.sum/st.cnt)]++;
+    if(st&&st.cnt>0) gcnt[hangThang(e.id, mVal, st.sum/st.cnt)]++;
   });
   const totalEmps = emps.length;
   document.getElementById('statsBar').innerHTML=
@@ -932,7 +938,7 @@ function renderScoringStats(mVal) {
   const gcnt={'A+':0,'A':0,'B':0,'C':0,'D':0};
   emps.forEach(e => {
     const st = statMap[e.id];
-    if(st && st.cnt > 0) gcnt[getGrade(st.sum/st.cnt)]++;
+    if(st && st.cnt > 0) gcnt[hangThang(e.id, mVal, st.sum/st.cnt)]++;
   });
 
   const totalScored = Object.values(statMap).filter(s => s.cnt > 0).length;
@@ -1030,7 +1036,7 @@ function renderScoring(){
       const st = statMap[e.id] || {scores:{}, notes:{}};
       const scoredDays = Object.keys(st.scores).length;
       const avgScore = scoredDays > 0 ? round1(Object.values(st.scores).reduce((a,b) => a+b, 0) / scoredDays) : null;
-      const gradeVal = avgScore !== null ? getGrade(avgScore) : '-';
+      const gradeVal = avgScore !== null ? hangThang(e.id, mVal, avgScore) : '-';
       const gradeHtml = avgScore !== null ? `<span class="gb ${gbClass(gradeVal)}">${gradeVal}</span>` : '<span style="color:#ccc">–</span>';
       const searchText = (e.name + ' ' + e.id).toLowerCase();
 
@@ -1370,7 +1376,7 @@ function renderApproval(){
   const gcnt={'A+':0,'A':0,'B':0,'C':0,'D':0};
   emps.forEach(e => {
     const st = statMap[e.id];
-    if(st && st.cnt > 0) gcnt[getGrade(st.sum/st.cnt)]++;
+    if(st && st.cnt > 0) gcnt[hangThang(e.id, mVal, st.sum/st.cnt)]++;
   });
   const totalEmps = emps.length;
 
