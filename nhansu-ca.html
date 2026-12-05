@@ -604,7 +604,7 @@ let quickEmp = null; // nhân viên đang chọn để gán nhanh
 async function loadEmpList(){
   if(!SB_OK) return;
   try{
-    const {data} = await sb.from('employees').select('id,name,role,kip,fixed_shift');
+    const {data} = await sb.from('employees').select('*').then(r=>({...r,data:locPX(r.data)}));
     ALL_EMPS = data || [];
     const dl = document.getElementById('empList');
     ALL_EMPS.forEach(e=>{

@@ -186,7 +186,7 @@ async function loadPrintData(){
       return {data: all};
     };
     const [er,rr,mr,gr] = await Promise.all([
-      sb.from('employees').select('*').order('kip').order('sort_order'),
+      sb.from('employees').select('*').order('kip').order('sort_order').then(r=>({...r,data:locPX(r.data)})),
       loadAllRatings(),
       sb.from('monthly_reviews').select('*').eq('month_key',monthVal),
       sb.from('rating_config').select('*').order('sort_order'),

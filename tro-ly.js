@@ -117,7 +117,7 @@ const DB = { emps:null, hols:null, sched:null, grade:null, docs:null, ot:{}, s5:
 async function loadCore(){
   if(DB.emps) return;
   const [er,hr,sr,gr] = await Promise.all([
-    sb.from('employees').select('*').order('kip').order('sort_order'),
+    sb.from('employees').select('*').order('kip').order('sort_order').then(r=>({...r,data:locPX(r.data)})),
     sb.from('holidays').select('*'),
     sb.from('emp_schedule').select('*'),
     sb.from('rating_config').select('*'),

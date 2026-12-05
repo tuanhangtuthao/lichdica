@@ -58,6 +58,12 @@
   // đây qua sb5 thay vì database của xưởng mình, không thì ở QC / KT luôn thấy 0 lỗi 5S.
   ch.SB5_URL = XUONG.SX.SB_URL;
   ch.SB5_KEY = XUONG.SX.SB_KEY;
+  // ── Phân xưởng 1 / 2 (cùng database SX, cột employees.px; QC, KT không có) ──
+  // Người xem chọn PX bằng nút góc phải, lưu trên máy. Trang lọc nhân viên qua locPX().
+  ch.px = ma === 'SX' && localStorage.getItem('px_chon') === 'PX2' ? 'PX2' : 'PX1';
+  if (ma === 'SX' && ch.px === 'PX2') ch.ten = 'Phân Xưởng 2';
+  window.locPX = function (ds) { return ma !== 'SX' ? ds : (ds || []).filter(function (e) { return (e.px || 'PX1') === ch.px; }); };
+  window.doiPX = function (p) { localStorage.setItem('px_chon', p); location.reload(); };
   window.CAU_HINH = ch;
 
   // ── Đọc hết mọi dòng ──
@@ -105,7 +111,7 @@
   // ── Tên xưởng trên giao diện ──
   // Các trang ghi cứng "Phân Xưởng 1" (tiêu đề, đầu trang, trợ lý...). Ở xưởng
   // khác thì đổi chữ đó thành tên xưởng, kể cả phần trang vẽ thêm về sau.
-  if (ma !== 'SX') {
+  if (ma !== 'SX' || ch.px === 'PX2') {
     const GOC = /Phân Xưởng 1/g;
     const doiChu = function (goc) {
       const w = document.createTreeWalker(goc, NodeFilter.SHOW_TEXT);
@@ -124,6 +130,19 @@
           else if (n.nodeType === 3 && n.nodeValue.indexOf('Phân Xưởng 1') >= 0) n.nodeValue = n.nodeValue.replace(GOC, ch.ten);
         }); });
       }).observe(document.body, { childList: true, subtree: true });
+    });
+  }
+
+  if (ma === 'SX') {
+    document.addEventListener('DOMContentLoaded', function () {
+      const s = document.createElement('select');
+      s.setAttribute('aria-label', 'Chọn phân xưởng');
+      s.style.cssText = 'position:fixed;top:6px;right:6px;z-index:9999;font:700 13px system-ui,sans-serif;padding:4px 8px;' +
+        'border-radius:8px;border:1px solid #94a3b8;background:#fff;color:#16202B;opacity:.92';
+      s.innerHTML = '<option value="PX1">PX1</option><option value="PX2">PX2</option>';
+      s.value = ch.px;
+      s.onchange = function () { window.doiPX(s.value); };
+      document.body.appendChild(s);
     });
   }
 

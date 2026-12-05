@@ -118,7 +118,7 @@ async function loadDash(){
 
   try{
     const [er,hr,sr,or_,lr,flr]=await Promise.all([
-      sb.from('employees').select('*').order('kip').order('sort_order'),
+      sb.from('employees').select('*').order('kip').order('sort_order').then(r=>({...r,data:locPX(r.data)})),
       sb.from('holidays').select('*'),
       sb.from('emp_schedule').select('*'),
       sb.from('overtime').select('*').eq('date',dk),

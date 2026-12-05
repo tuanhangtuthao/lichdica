@@ -109,7 +109,7 @@ window.onload = async () => {
   document.getElementById('dtTo').value = ds;
 
   try {
-    const { data, error } = await sb.from('employees').select('id, name, role, kip');
+    const { data, error } = await sb.from('employees').select('*').then(r=>({...r,data:locPX(r.data)}));
     if(data) {
       allEmps = data;
       const dl = document.getElementById('empDatalist');

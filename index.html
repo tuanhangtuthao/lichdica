@@ -701,6 +701,10 @@ tr.kh td{background:#405866!important}
           <div class="form-row" style="margin-bottom:0">
             <input type="text" class="form-input" placeholder="Họ tên đầy đủ" id="eNm">
             <input type="text" class="form-input" placeholder="MSNV" id="eId" style="flex:0 0 90px">
+            <select class="form-select" id="ePx" style="flex:0 0 auto" title="Phân xưởng">
+              <option value="PX1">PX1</option>
+              <option value="PX2">PX2</option>
+            </select><script>document.getElementById('ePx').value=CAU_HINH.px;if(CAU_HINH.ma!=='SX')document.getElementById('ePx').style.display='none';</script>
           </div>
         </div>
         <div class="form-group" style="margin-bottom:0">
@@ -1149,7 +1153,7 @@ async function loadData() {
   try {
     // Gọi tất cả song song 1 lần - tránh chờ nối tiếp làm chậm trang
     const [er, hr, otr, esr, reqr] = await Promise.all([
-      sb.from('employees').select('*').order('kip').order('sort_order'),
+      sb.from('employees').select('*').order('kip').order('sort_order').then(r=>({...r,data:locPX(r.data)})),
       sb.from('holidays').select('*').order('date'),
       sb.from('overtime').select('*').order('date').order('created_at'),
       sb.from('emp_schedule').select('*').order('start_date'),
@@ -1157,7 +1161,7 @@ async function loadData() {
     ]);
     if (er.error || hr.error) throw new Error((er.error||hr.error).message);
     EMPS = {1:[],2:[],3:[],4:[]};
-    (er.data||[]).forEach(e => { if(EMPS[e.kip]) EMPS[e.kip].push({id:e.id,name:e.name,role:e.role,fixed_shift:e.fixed_shift||null,kip:e.kip}); });
+    (er.data||[]).forEach(e => { if(EMPS[e.kip]) EMPS[e.kip].push({id:e.id,name:e.name,role:e.role,fixed_shift:e.fixed_shift||null,kip:e.kip,px:e.px||'PX1'}); });
     HOLS = hr.data || [];
     OVERTIME = otr.data || [];
     EMP_SCHED = esr.data || [];
@@ -1881,12 +1885,14 @@ async function addEmp(){
   if(!name||!id){ alert('Nhập họ tên và MSNV!'); return; }
   if(allEmps().find(e=>e.id===id)){ alert('MSNV đã tồn tại!'); return; }
   const sort_order=(EMPS[kip]||[]).length;
+  const px = CAU_HINH.ma==='SX' ? document.getElementById('ePx').value : null;
   const row = {id,name,role:role||'Chưa phân công',kip,sort_order};
+  if(px) row.px = px;
   if(fixed_shift) row.fixed_shift = fixed_shift;
   const {error} = await sb.from('employees').insert(row);
   if(error){ alert('Lỗi: '+error.message); return; }
   if(!EMPS[kip]) EMPS[kip]=[];
-  EMPS[kip].push({id,name,role:role||'Chưa phân công',fixed_shift});
+  if(!px || px===CAU_HINH.px) EMPS[kip].push({id,name,role:role||'Chưa phân công',fixed_shift,px:px||'PX1'});   // thêm sang PX kia thì chỉ hiện khi chuyển PX
   document.getElementById('eNm').value='';
   document.getElementById('eId').value='';
   document.getElementById('eRl').value='';
@@ -2007,8 +2013,9 @@ async function removeEmp(kip,id){
   renderEmpMg(); renderAll();
 }
 async function resetEmps(){
+  if(CAU_HINH.ma==='SX' && CAU_HINH.px!=='PX1'){ alert('Khôi phục mặc định chỉ dùng cho PX1.'); return; }
   if(!confirm('Khôi phục mặc định? Toàn bộ nhân viên hiện tại sẽ bị xóa.')) return;
-  await sb.from('employees').delete().neq('id','__none__');
+  await (CAU_HINH.ma==='SX' ? sb.from('employees').delete().eq('px','PX1') : sb.from('employees').delete().neq('id','__none__'));
   const rows=[];
   [1,2,3].forEach(k=>DEF_EMPS[k].forEach((e,i)=>rows.push({...e,kip:k,sort_order:i})));
   const {error} = await sb.from('employees').insert(rows);

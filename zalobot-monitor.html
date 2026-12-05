@@ -832,7 +832,7 @@ async function taiDuLieu() {
 
   try {
     const [er, lr, b5r, s5r] = await Promise.all([
-      sb.from('employees').select('*').order('kip').order('sort_order'),
+      sb.from('employees').select('*').order('kip').order('sort_order').then(r=>({...r,data:locPX(r.data)})),
       sb.from('zalo_links').select('*'),
       sb.from('zalo_bao_5s').select('*').order('bao_luc', { ascending: false }),
       sb.from('s5_checks').select('*').order('checked_at', { ascending: false }).limit(100),

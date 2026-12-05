@@ -691,7 +691,7 @@ const tenXuong = m => ((CAU_HINH.cac_xuong || {})[m] || {}).ten || m;
 async function loadEmployees(){
   if(!SB_OK) return;
   try{
-    const {data,error} = await sb.from('employees').select('*').order('kip').order('sort_order');
+    const {data,error} = await sb.from('employees').select('*').order('kip').order('sort_order').then(r=>({...r,data:locPX(r.data)}));
     if(error) throw error;
     EMPS = data || [];
   }catch(e){ console.warn('Không tải được danh sách NV:', e); }

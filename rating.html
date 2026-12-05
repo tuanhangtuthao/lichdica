@@ -574,7 +574,7 @@ async function loadData(){
     // Các bảng bắt buộc
     // Gọi tất cả song song 1 lần - tránh chờ nối tiếp làm chậm trang
     const [er,rr,gr,hr,esr,mr,s5r]=await Promise.all([
-      sb.from('employees').select('*').order('kip').order('sort_order'),
+      sb.from('employees').select('*').order('kip').order('sort_order').then(r=>({...r,data:locPX(r.data)})),
       loadAllRatings(),
       sb.from('rating_config').select('*').order('sort_order'),
       sb.from('holidays').select('*').order('date'),
