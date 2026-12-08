@@ -29,7 +29,8 @@ const PHASE = {1:3, 2:11, 3:7}; // 12/04: Kíp1=S, Kíp2=N, Kíp3=C – theo l�
 //   T11, T12: theo lịch kíp mới đã nhập cho từng nhân viên SX và QC (bảng emp_schedule,
 //             giống nhau ở cả 2 xưởng; cập nhật 02/11/2026). Thay bản Lich_ca_Kip_T11-T12_2026.xlsx.
 //   T1, T2/2027: nối tiếp đúng nhịp T11-T12 (chu kỳ 12 ngày S4-N2-C4-N2; tính từ 01/11/2026:
-//             Kíp1 lệch 10, Kíp2 lệch 2, Kíp3 lệch 6), thêm 08/12/2026. Tết Nguyên đán chưa có.
+//             Kíp1 lệch 10, Kíp2 lệch 2, Kíp3 lệch 6), thêm 08/12/2026. Nghỉ: 01/01, Tất niên 16/01, Tết 03/02-14/02
+//             (đi làm lại 15/02, chu kỳ vẫn đếm liên tục qua Tết).
 // Mỗi ngày: [Kíp 1, Kíp 2, Kíp 3] — quy đổi từ file: D(Đêm)->C (Chiều 18h-6h),
 // N(Ngày)->S (Sáng 6h-18h), OFF->N (Nghỉ), C1 giữ nguyên (Ca 1, 6h-14h); 01+02/09 -> L (Nghỉ Lễ)
 const SCHED_OVR = {
@@ -175,7 +176,7 @@ const SCHED_OVR = {
   '2027-01-13':['N','S','C'], // T4 13/01
   '2027-01-14':['S','N','C'], // T5 14/01
   '2027-01-15':['S','N','C'], // T6 15/01
-  '2027-01-16':['S','C','N'], // T7 16/01
+  '2027-01-16':['L','L','L'], // T7 16/01 - Tất niên (bảng holidays)
   '2027-01-17':['S','C','N'], // CN 17/01
   '2027-01-18':['N','C','S'], // T2 18/01
   '2027-01-19':['N','C','S'], // T3 19/01
@@ -194,18 +195,18 @@ const SCHED_OVR = {
   // ── tháng 2/2027 ──
   '2027-02-01':['C','N','S'], // T2 01/02
   '2027-02-02':['C','N','S'], // T3 02/02
-  '2027-02-03':['C','S','N'], // T4 03/02
-  '2027-02-04':['C','S','N'], // T5 04/02
-  '2027-02-05':['N','S','C'], // T6 05/02
-  '2027-02-06':['N','S','C'], // T7 06/02
-  '2027-02-07':['S','N','C'], // CN 07/02
-  '2027-02-08':['S','N','C'], // T2 08/02
-  '2027-02-09':['S','C','N'], // T3 09/02
-  '2027-02-10':['S','C','N'], // T4 10/02
-  '2027-02-11':['N','C','S'], // T5 11/02
-  '2027-02-12':['N','C','S'], // T6 12/02
-  '2027-02-13':['C','N','S'], // T7 13/02
-  '2027-02-14':['C','N','S'], // CN 14/02
+  '2027-02-03':['L','L','L'], // T4 03/02 - Nghỉ Tết Nguyên đán (bảng holidays)
+  '2027-02-04':['L','L','L'], // T5 04/02 - Nghỉ Tết Nguyên đán (bảng holidays)
+  '2027-02-05':['L','L','L'], // T6 05/02 - Nghỉ Tết Nguyên đán (bảng holidays)
+  '2027-02-06':['L','L','L'], // T7 06/02 - Nghỉ Tết Nguyên đán (bảng holidays)
+  '2027-02-07':['L','L','L'], // CN 07/02 - Nghỉ Tết Nguyên đán (bảng holidays)
+  '2027-02-08':['L','L','L'], // T2 08/02 - Nghỉ Tết Nguyên đán (bảng holidays)
+  '2027-02-09':['L','L','L'], // T3 09/02 - Nghỉ Tết Nguyên đán (bảng holidays)
+  '2027-02-10':['L','L','L'], // T4 10/02 - Nghỉ Tết Nguyên đán (bảng holidays)
+  '2027-02-11':['L','L','L'], // T5 11/02 - Nghỉ Tết Nguyên đán (bảng holidays)
+  '2027-02-12':['L','L','L'], // T6 12/02 - Nghỉ Tết Nguyên đán (bảng holidays)
+  '2027-02-13':['L','L','L'], // T7 13/02 - Nghỉ Tết Nguyên đán (bảng holidays)
+  '2027-02-14':['L','L','L'], // CN 14/02 - Nghỉ Tết Nguyên đán (bảng holidays)
   '2027-02-15':['C','S','N'], // T2 15/02
   '2027-02-16':['C','S','N'], // T3 16/02
   '2027-02-17':['N','S','C'], // T4 17/02
